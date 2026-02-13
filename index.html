@@ -143,6 +143,18 @@
               <div class="space-y-3">
                 <label class="block">
                   <span class="mb-1 block text-sm font-medium text-slate-700"
+                    >Start Month</span
+                  >
+                  <input
+                    id="start-month-input"
+                    type="month"
+                    min="1900-01"
+                    max="3000-12"
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+                  />
+                </label>
+                <label class="block">
+                  <span class="mb-1 block text-sm font-medium text-slate-700"
                     >Loan Amount</span
                   >
                   <input
@@ -336,6 +348,7 @@
       (() => {
         const STORAGE_KEY = "mortgage-tracker-state-v1";
         const DEFAULT_STATE = {
+          startMonth: "2026-03",
           loanAmount: 350000,
           annualRate: 6.5,
           termYears: 30,
@@ -365,6 +378,7 @@
             schedule: document.getElementById("schedule-section"),
             settings: document.getElementById("settings-section"),
           },
+          startMonthInput: document.getElementById("start-month-input"),
           loanAmountInput: document.getElementById("loan-amount-input"),
           annualRateInput: document.getElementById("annual-rate-input"),
           termYearsInput: document.getElementById("term-years-input"),
@@ -412,6 +426,11 @@
                 setActiveTab(nextTab, true);
               }
             });
+          });
+
+          elements.startMonthInput.addEventListener("change", () => {
+            state.startMonth = sanitizeStartMonth(elements.startMonthInput.value);
+            renderAll();
           });
 
           elements.loanAmountInput.addEventListener("input", () => {
@@ -562,6 +581,7 @@
         }
 
         function renderInputs(sliderMax) {
+          elements.startMonthInput.value = sanitizeStartMonth(state.startMonth);
           elements.loanAmountInput.value = roundToTwo(state.loanAmount);
           elements.annualRateInput.value = roundToTwo(state.annualRate);
           elements.termYearsInput.value = state.termYears;
@@ -1154,6 +1174,7 @@
           if (!currentPlan || !currentPlan.records.length) return;
 
           const metadataRows = [
+            ["Start Month", startMonthDisplayLabel(state.startMonth)],
             ["Loan Amount", state.loanAmount],
             ["Annual Rate (%)", state.annualRate],
             ["Term (Years)", state.termYears],
@@ -1213,6 +1234,7 @@
             }
             const parsed = JSON.parse(raw);
             return {
+              startMonth: sanitizeStartMonth(parsed.startMonth),
               loanAmount: clamp(Number(parsed.loanAmount) || DEFAULT_STATE.loanAmount, 1, 1000000000),
               annualRate: clamp(Number(parsed.annualRate) || 0, 0, 100),
               termYears: Math.round(clamp(Number(parsed.termYears) || DEFAULT_STATE.termYears, 1, 50)),
@@ -1241,6 +1263,7 @@
 
         function saveState() {
           const payload = {
+            startMonth: sanitizeStartMonth(state.startMonth),
             loanAmount: state.loanAmount,
             annualRate: state.annualRate,
             termYears: state.termYears,
@@ -1283,9 +1306,39 @@
           return output;
         }
 
+        function sanitizeStartMonth(value) {
+          const candidate = String(value || "").trim();
+          const match = /^(\d{4})-(\d{2})$/.exec(candidate);
+          if (!match) return DEFAULT_STATE.startMonth;
+          const year = Number(match[1]);
+          const month = Number(match[2]);
+          if (!Number.isInteger(year) || year < 1900 || year > 3000) {
+            return DEFAULT_STATE.startMonth;
+          }
+          if (!Number.isInteger(month) || month < 1 || month > 12) {
+            return DEFAULT_STATE.startMonth;
+          }
+          return year + "-" + String(month).padStart(2, "0");
+        }
+
+        function startMonthDate(startMonth) {
+          const safeValue = sanitizeStartMonth(startMonth);
+          const [yearText, monthText] = safeValue.split("-");
+          const year = Number(yearText);
+          const month = Number(monthText);
+          return new Date(year, month - 1, 1);
+        }
+
+        function startMonthDisplayLabel(startMonth) {
+          const date = startMonthDate(startMonth);
+          return date.toLocaleDateString("en-US", {
+            month: "short",
+            year: "numeric",
+          });
+        }
+
         function monthLabel(monthIndex) {
-          const date = new Date();
-          date.setDate(1);
+          const date = startMonthDate(state.startMonth);
           date.setMonth(date.getMonth() + (monthIndex - 1));
           return date.toLocaleDateString("en-US", {
             month: "short",
@@ -1294,8 +1347,7 @@
         }
 
         function payoffDateLabel(monthsFromNow) {
-          const date = new Date();
-          date.setDate(1);
+          const date = startMonthDate(state.startMonth);
           date.setMonth(date.getMonth() + (monthsFromNow - 1));
           return date.toLocaleDateString("en-US", {
             month: "short",
