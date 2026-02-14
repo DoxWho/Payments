@@ -1,0 +1,1398 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mortgage Payment Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  </head>
+  <body class="min-h-screen bg-slate-100 text-slate-900 pb-24 md:pb-8">
+    <div class="mx-auto max-w-7xl p-4 md:p-6">
+      <header class="mb-4">
+        <h1 class="text-2xl font-bold tracking-tight">Mortgage Tracker</h1>
+        <p class="text-sm text-slate-600">
+          Mobile-first amortization planning with what-if analysis.
+        </p>
+      </header>
+
+      <nav
+        class="mb-4 hidden gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-sm md:flex"
+      >
+        <button
+          data-tab-button="dashboard"
+          class="tab-button flex-1 rounded-lg px-4 py-2 text-sm font-medium transition"
+        >
+          Dashboard
+        </button>
+        <button
+          data-tab-button="schedule"
+          class="tab-button flex-1 rounded-lg px-4 py-2 text-sm font-medium transition"
+        >
+          Schedule
+        </button>
+        <button
+          data-tab-button="settings"
+          class="tab-button flex-1 rounded-lg px-4 py-2 text-sm font-medium transition"
+        >
+          Settings
+        </button>
+      </nav>
+
+      <main class="space-y-4">
+        <section id="dashboard-section" class="space-y-4">
+          <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  Current Month Due
+                </p>
+                <h2 id="current-due-month" class="mt-1 text-xl font-semibold text-slate-900">
+                  -
+                </h2>
+                <p id="current-due-context" class="mt-1 text-sm text-slate-600">
+                  Mark payments as paid from the schedule.
+                </p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span
+                  id="current-due-status"
+                  class="inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-700"
+                >
+                  Unpaid
+                </span>
+                <button
+                  id="current-due-toggle-button"
+                  class="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700"
+                >
+                  Mark Paid
+                </button>
+              </div>
+            </div>
+            <div class="mt-4 grid gap-3 sm:grid-cols-2">
+              <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  Remaining Amount
+                </p>
+                <p id="current-due-remaining" class="mt-1 text-2xl font-semibold text-slate-900">
+                  $0.00
+                </p>
+                <p class="mt-1 text-xs text-slate-500">
+                  Principal:
+                  <span id="current-due-principal">$0.00</span>
+                  • Interest:
+                  <span id="current-due-interest">$0.00</span>
+                </p>
+              </div>
+              <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  Next Unpaid Due
+                </p>
+                <p id="next-due-label" class="mt-1 text-base font-semibold text-slate-900">-</p>
+                <p id="next-due-amount" class="mt-1 text-sm text-slate-600">$0.00</p>
+              </div>
+            </div>
+          </article>
+
+          <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Base Monthly Payment
+              </p>
+              <p id="metric-base-payment" class="mt-2 text-2xl font-semibold">$0.00</p>
+            </article>
+            <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Current Monthly Outlay
+              </p>
+              <p id="metric-current-outlay" class="mt-2 text-2xl font-semibold">$0.00</p>
+            </article>
+            <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Estimated Payoff
+              </p>
+              <p id="metric-payoff-date" class="mt-2 text-2xl font-semibold">-</p>
+              <p id="metric-payoff-months" class="mt-1 text-xs text-slate-500"></p>
+            </article>
+            <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Interest Saved
+              </p>
+              <p id="metric-interest-saved" class="mt-2 text-2xl font-semibold text-emerald-600">
+                $0.00
+              </p>
+              <p id="metric-interest-saved-detail" class="mt-1 text-xs text-slate-500"></p>
+            </article>
+          </div>
+
+          <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div class="mb-2">
+              <h2 class="text-lg font-semibold">Balance Trend</h2>
+              <p class="text-sm text-slate-600">
+                Compares your plan versus baseline amortization.
+              </p>
+            </div>
+            <div class="h-80 w-full">
+              <canvas id="balance-chart"></canvas>
+            </div>
+          </article>
+
+          <div class="grid gap-4 lg:grid-cols-3">
+            <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <h2 class="mb-3 text-lg font-semibold">Loan Inputs</h2>
+              <div class="space-y-3">
+                <label class="block">
+                  <span class="mb-1 block text-sm font-medium text-slate-700"
+                    >Start Month</span
+                  >
+                  <input
+                    id="start-month-input"
+                    type="month"
+                    min="1900-01"
+                    max="3000-12"
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+                  />
+                </label>
+                <label class="block">
+                  <span class="mb-1 block text-sm font-medium text-slate-700"
+                    >Loan Amount</span
+                  >
+                  <input
+                    id="loan-amount-input"
+                    type="number"
+                    inputmode="decimal"
+                    min="1"
+                    step="1000"
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+                  />
+                </label>
+                <label class="block">
+                  <span class="mb-1 block text-sm font-medium text-slate-700"
+                    >Annual Interest Rate (%)</span
+                  >
+                  <input
+                    id="annual-rate-input"
+                    type="number"
+                    inputmode="decimal"
+                    min="0"
+                    step="0.01"
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+                  />
+                </label>
+                <label class="block">
+                  <span class="mb-1 block text-sm font-medium text-slate-700"
+                    >Term (Years)</span
+                  >
+                  <input
+                    id="term-years-input"
+                    type="number"
+                    inputmode="decimal"
+                    min="1"
+                    max="50"
+                    step="1"
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+                  />
+                </label>
+              </div>
+            </article>
+
+            <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-2">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <h2 class="text-lg font-semibold">What-If: Extra Monthly Payment</h2>
+                  <p class="text-sm text-slate-600">
+                    Drag the slider to update the payoff chart in real-time.
+                  </p>
+                </div>
+                <div class="text-right">
+                  <p id="extra-payment-display" class="text-lg font-semibold text-indigo-600">
+                    $0.00
+                  </p>
+                  <p id="extra-payment-max" class="text-xs text-slate-500"></p>
+                </div>
+              </div>
+              <div class="mt-4 space-y-3">
+                <input
+                  id="extra-payment-slider"
+                  type="range"
+                  min="0"
+                  max="5000"
+                  step="25"
+                  class="w-full accent-indigo-600"
+                />
+                <label class="block">
+                  <span class="mb-1 block text-sm font-medium text-slate-700"
+                    >Extra Monthly Payment (Exact)</span
+                  >
+                  <input
+                    id="extra-payment-input"
+                    type="number"
+                    inputmode="decimal"
+                    min="0"
+                    step="25"
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+                  />
+                </label>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section id="schedule-section" class="hidden space-y-3">
+          <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <h2 class="text-lg font-semibold">Amortization Schedule</h2>
+            <p class="text-sm text-slate-600">
+              Use month actions to mark payments paid or add a one-time lump sum.
+            </p>
+          </article>
+          <div id="schedule-container" class="space-y-3"></div>
+        </section>
+
+        <section id="settings-section" class="hidden space-y-4">
+          <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <h2 class="text-lg font-semibold">Data Persistence</h2>
+            <p class="mb-4 text-sm text-slate-600">
+              All app state is saved to LocalStorage on this device.
+            </p>
+            <div class="flex flex-wrap gap-3">
+              <button
+                id="export-csv-button"
+                class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700"
+              >
+                Export to CSV
+              </button>
+              <button
+                id="reset-data-button"
+                class="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-rose-700"
+              >
+                Reset Data
+              </button>
+            </div>
+          </article>
+
+          <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <h2 class="text-lg font-semibold">Lump Sum Entries</h2>
+            <p class="mb-3 text-sm text-slate-600">
+              Manage one-time principal payments linked to specific months.
+            </p>
+            <div id="lump-sum-list"></div>
+          </article>
+        </section>
+      </main>
+    </div>
+
+    <nav
+      class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-2 pb-safe pt-2 backdrop-blur md:hidden"
+    >
+      <div class="mx-auto flex max-w-lg gap-2 pb-2">
+        <button
+          data-tab-button="dashboard"
+          class="tab-button flex-1 rounded-lg px-3 py-2 text-sm font-medium transition"
+        >
+          Dashboard
+        </button>
+        <button
+          data-tab-button="schedule"
+          class="tab-button flex-1 rounded-lg px-3 py-2 text-sm font-medium transition"
+        >
+          Schedule
+        </button>
+        <button
+          data-tab-button="settings"
+          class="tab-button flex-1 rounded-lg px-3 py-2 text-sm font-medium transition"
+        >
+          Settings
+        </button>
+      </div>
+    </nav>
+
+    <div
+      id="lump-sum-modal"
+      class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4"
+      aria-hidden="true"
+    >
+      <div class="w-full max-w-sm rounded-2xl bg-white p-4 shadow-xl">
+        <h3 id="lump-sum-modal-title" class="text-lg font-semibold">Add Lump Sum</h3>
+        <p class="mt-1 text-sm text-slate-600">
+          Enter 0 to remove the lump sum from this month.
+        </p>
+        <label class="mt-3 block">
+          <span class="mb-1 block text-sm font-medium text-slate-700">Lump Sum Amount</span>
+          <input
+            id="lump-sum-input"
+            type="number"
+            inputmode="decimal"
+            min="0"
+            step="0.01"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+          />
+        </label>
+        <div class="mt-4 flex justify-end gap-2">
+          <button
+            id="cancel-lump-sum-button"
+            class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
+          >
+            Cancel
+          </button>
+          <button
+            id="save-lump-sum-button"
+            class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700"
+          >
+            Save
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (() => {
+        const STORAGE_KEY = "mortgage-tracker-state-v1";
+        const DEFAULT_STATE = {
+          startMonth: "2026-03",
+          loanAmount: 350000,
+          annualRate: 6.5,
+          termYears: 30,
+          extraMonthly: 0,
+          lumpSums: {},
+          paidMonths: {},
+          activeTab: "dashboard",
+          expandedYears: [1],
+        };
+
+        const CURRENCY = new Intl.NumberFormat("en-US", {
+          style: "currency",
+          currency: "USD",
+          maximumFractionDigits: 2,
+        });
+
+        let state = loadState();
+        let currentPlan = null;
+        let baselinePlan = null;
+        let balanceChart = null;
+        let editingLumpMonth = null;
+
+        const elements = {
+          tabButtons: document.querySelectorAll("[data-tab-button]"),
+          sections: {
+            dashboard: document.getElementById("dashboard-section"),
+            schedule: document.getElementById("schedule-section"),
+            settings: document.getElementById("settings-section"),
+          },
+          startMonthInput: document.getElementById("start-month-input"),
+          loanAmountInput: document.getElementById("loan-amount-input"),
+          annualRateInput: document.getElementById("annual-rate-input"),
+          termYearsInput: document.getElementById("term-years-input"),
+          extraSlider: document.getElementById("extra-payment-slider"),
+          extraInput: document.getElementById("extra-payment-input"),
+          extraDisplay: document.getElementById("extra-payment-display"),
+          extraMax: document.getElementById("extra-payment-max"),
+          metricBasePayment: document.getElementById("metric-base-payment"),
+          metricCurrentOutlay: document.getElementById("metric-current-outlay"),
+          metricPayoffDate: document.getElementById("metric-payoff-date"),
+          metricPayoffMonths: document.getElementById("metric-payoff-months"),
+          metricInterestSaved: document.getElementById("metric-interest-saved"),
+          metricInterestSavedDetail: document.getElementById(
+            "metric-interest-saved-detail"
+          ),
+          currentDueMonth: document.getElementById("current-due-month"),
+          currentDueContext: document.getElementById("current-due-context"),
+          currentDueStatus: document.getElementById("current-due-status"),
+          currentDueToggleButton: document.getElementById("current-due-toggle-button"),
+          currentDueRemaining: document.getElementById("current-due-remaining"),
+          currentDuePrincipal: document.getElementById("current-due-principal"),
+          currentDueInterest: document.getElementById("current-due-interest"),
+          nextDueLabel: document.getElementById("next-due-label"),
+          nextDueAmount: document.getElementById("next-due-amount"),
+          scheduleContainer: document.getElementById("schedule-container"),
+          exportCsvButton: document.getElementById("export-csv-button"),
+          resetDataButton: document.getElementById("reset-data-button"),
+          lumpSumList: document.getElementById("lump-sum-list"),
+          balanceChartCanvas: document.getElementById("balance-chart"),
+          lumpModal: document.getElementById("lump-sum-modal"),
+          lumpModalTitle: document.getElementById("lump-sum-modal-title"),
+          lumpInput: document.getElementById("lump-sum-input"),
+          saveLumpButton: document.getElementById("save-lump-sum-button"),
+          cancelLumpButton: document.getElementById("cancel-lump-sum-button"),
+        };
+
+        bindEvents();
+        renderAll();
+
+        function bindEvents() {
+          elements.tabButtons.forEach((button) => {
+            button.addEventListener("click", () => {
+              const nextTab = button.dataset.tabButton;
+              if (nextTab) {
+                setActiveTab(nextTab, true);
+              }
+            });
+          });
+
+          elements.startMonthInput.addEventListener("change", () => {
+            state.startMonth = sanitizeStartMonth(elements.startMonthInput.value);
+            renderAll();
+          });
+
+          elements.loanAmountInput.addEventListener("input", () => {
+            const value = readNumber(elements.loanAmountInput.value);
+            if (value === null) return;
+            state.loanAmount = clamp(value, 1, 1000000000);
+            renderAll();
+          });
+
+          elements.annualRateInput.addEventListener("input", () => {
+            const value = readNumber(elements.annualRateInput.value);
+            if (value === null) return;
+            state.annualRate = clamp(value, 0, 100);
+            renderAll();
+          });
+
+          elements.termYearsInput.addEventListener("input", () => {
+            const value = readNumber(elements.termYearsInput.value);
+            if (value === null) return;
+            state.termYears = Math.round(clamp(value, 1, 50));
+            renderAll();
+          });
+
+          elements.extraSlider.addEventListener("input", () => {
+            state.extraMonthly = clamp(readNumber(elements.extraSlider.value) || 0, 0, 1000000);
+            renderAll();
+          });
+
+          elements.extraInput.addEventListener("input", () => {
+            const value = readNumber(elements.extraInput.value);
+            if (value === null) return;
+            state.extraMonthly = clamp(value, 0, 1000000);
+            renderAll();
+          });
+
+          elements.currentDueToggleButton.addEventListener("click", () => {
+            const month = Number(elements.currentDueToggleButton.dataset.month || 0);
+            if (!Number.isFinite(month) || month < 1) return;
+            togglePaidMonth(month);
+          });
+
+          elements.scheduleContainer.addEventListener("click", (event) => {
+            const toggleButton = event.target.closest("[data-year-toggle]");
+            if (toggleButton) {
+              const yearNumber = Number(toggleButton.dataset.yearToggle);
+              toggleYear(yearNumber);
+              return;
+            }
+
+            const paidButton = event.target.closest("[data-paid-month]");
+            if (paidButton) {
+              const month = Number(paidButton.dataset.paidMonth);
+              if (Number.isFinite(month)) {
+                togglePaidMonth(month);
+              }
+              return;
+            }
+
+            const lumpButton = event.target.closest("[data-lump-month]");
+            if (lumpButton) {
+              const month = Number(lumpButton.dataset.lumpMonth);
+              if (Number.isFinite(month)) {
+                openLumpModal(month);
+              }
+            }
+          });
+
+          elements.lumpSumList.addEventListener("click", (event) => {
+            const removeButton = event.target.closest("[data-remove-lump-month]");
+            if (!removeButton) return;
+            const month = Number(removeButton.dataset.removeLumpMonth);
+            if (!Number.isFinite(month)) return;
+            delete state.lumpSums[month];
+            renderAll();
+          });
+
+          elements.exportCsvButton.addEventListener("click", exportScheduleCsv);
+
+          elements.resetDataButton.addEventListener("click", () => {
+            const confirmed = window.confirm(
+              "Reset all saved mortgage tracker data on this device?"
+            );
+            if (!confirmed) return;
+            localStorage.removeItem(STORAGE_KEY);
+            state = {
+              ...DEFAULT_STATE,
+              lumpSums: {},
+              paidMonths: {},
+              expandedYears: [1],
+            };
+            renderAll();
+          });
+
+          elements.saveLumpButton.addEventListener("click", saveLumpModal);
+          elements.cancelLumpButton.addEventListener("click", closeLumpModal);
+
+          elements.lumpModal.addEventListener("click", (event) => {
+            if (event.target === elements.lumpModal) {
+              closeLumpModal();
+            }
+          });
+
+          elements.lumpInput.addEventListener("keydown", (event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              saveLumpModal();
+            } else if (event.key === "Escape") {
+              closeLumpModal();
+            }
+          });
+        }
+
+        function renderAll() {
+          baselinePlan = calculateSchedule({
+            loanAmount: state.loanAmount,
+            annualRate: state.annualRate,
+            termYears: state.termYears,
+            extraMonthly: 0,
+            lumpSums: {},
+          });
+
+          const recommendedSliderMax = Math.max(
+            1000,
+            Math.ceil((baselinePlan.scheduledPayment * 4) / 100) * 100,
+            Math.ceil(state.extraMonthly / 100) * 100
+          );
+          elements.extraSlider.max = String(recommendedSliderMax);
+          elements.extraInput.max = String(recommendedSliderMax);
+
+          currentPlan = calculateSchedule({
+            loanAmount: state.loanAmount,
+            annualRate: state.annualRate,
+            termYears: state.termYears,
+            extraMonthly: state.extraMonthly,
+            lumpSums: state.lumpSums,
+          });
+
+          sanitizePaidMonthsForCurrentPlan();
+          sanitizeExpandedYears();
+          renderInputs(recommendedSliderMax);
+          renderCurrentDue();
+          renderMetrics();
+          renderChart();
+          renderSchedule();
+          renderLumpSumList();
+          setActiveTab(state.activeTab, false);
+          saveState();
+        }
+
+        function renderInputs(sliderMax) {
+          elements.startMonthInput.value = sanitizeStartMonth(state.startMonth);
+          elements.loanAmountInput.value = roundToTwo(state.loanAmount);
+          elements.annualRateInput.value = roundToTwo(state.annualRate);
+          elements.termYearsInput.value = state.termYears;
+          elements.extraSlider.max = String(sliderMax);
+          elements.extraSlider.value = String(roundToTwo(state.extraMonthly));
+          elements.extraInput.value = roundToTwo(state.extraMonthly);
+          elements.extraDisplay.textContent = formatMoney(state.extraMonthly);
+          elements.extraMax.textContent = "Slider max: " + formatMoney(sliderMax);
+        }
+
+        function renderCurrentDue() {
+          const currentMonthRow = currentPlan.records[0];
+          if (!currentMonthRow) {
+            elements.currentDueMonth.textContent = "-";
+            elements.currentDueContext.textContent = "No schedule available.";
+            elements.currentDueStatus.textContent = "Unavailable";
+            elements.currentDueRemaining.textContent = formatMoney(0);
+            elements.currentDuePrincipal.textContent = formatMoney(0);
+            elements.currentDueInterest.textContent = formatMoney(0);
+            elements.nextDueLabel.textContent = "-";
+            elements.nextDueAmount.textContent = formatMoney(0);
+            elements.currentDueToggleButton.disabled = true;
+            elements.currentDueToggleButton.dataset.month = "";
+            elements.currentDueToggleButton.textContent = "Mark Paid";
+            return;
+          }
+
+          const isCurrentMonthPaid = isMonthPaid(currentMonthRow.month);
+          const nextUnpaidRow = currentPlan.records.find((row) => !isMonthPaid(row.month));
+          const remainingAmount = isCurrentMonthPaid ? 0 : currentMonthRow.payment;
+
+          elements.currentDueMonth.textContent =
+            "Month " +
+            currentMonthRow.month +
+            " (" +
+            monthLabel(currentMonthRow.month) +
+            ")";
+          elements.currentDueStatus.textContent = isCurrentMonthPaid ? "Paid" : "Unpaid";
+          elements.currentDueStatus.classList.toggle("bg-emerald-100", isCurrentMonthPaid);
+          elements.currentDueStatus.classList.toggle("text-emerald-700", isCurrentMonthPaid);
+          elements.currentDueStatus.classList.toggle("bg-amber-100", !isCurrentMonthPaid);
+          elements.currentDueStatus.classList.toggle("text-amber-700", !isCurrentMonthPaid);
+          elements.currentDueRemaining.textContent = formatMoney(remainingAmount);
+          elements.currentDuePrincipal.textContent = formatMoney(currentMonthRow.principalPaid);
+          elements.currentDueInterest.textContent = formatMoney(currentMonthRow.interestPaid);
+          elements.currentDueToggleButton.disabled = false;
+          elements.currentDueToggleButton.dataset.month = String(currentMonthRow.month);
+          elements.currentDueToggleButton.textContent = isCurrentMonthPaid
+            ? "Mark Unpaid"
+            : "Mark Paid";
+
+          if (nextUnpaidRow) {
+            elements.currentDueContext.textContent = isCurrentMonthPaid
+              ? "Current month is marked paid."
+              : "Current month payment is still due.";
+            elements.nextDueLabel.textContent =
+              "Month " + nextUnpaidRow.month + " (" + monthLabel(nextUnpaidRow.month) + ")";
+            elements.nextDueAmount.textContent = formatMoney(nextUnpaidRow.payment);
+          } else {
+            elements.currentDueContext.textContent = "All scheduled payments are marked paid.";
+            elements.nextDueLabel.textContent = "No unpaid months remaining";
+            elements.nextDueAmount.textContent = formatMoney(0);
+          }
+        }
+
+        function renderMetrics() {
+          const firstPayment = currentPlan.records[0] ? currentPlan.records[0].payment : 0;
+          const payoffMonths = currentPlan.payoffMonths;
+          const baselineMonths = baselinePlan.payoffMonths;
+          const monthsSaved = Math.max(0, baselineMonths - payoffMonths);
+          const interestSaved = Math.max(0, baselinePlan.totalInterest - currentPlan.totalInterest);
+
+          elements.metricBasePayment.textContent = formatMoney(baselinePlan.scheduledPayment);
+          elements.metricCurrentOutlay.textContent = formatMoney(firstPayment);
+          elements.metricPayoffDate.textContent = payoffMonths
+            ? payoffDateLabel(payoffMonths)
+            : "-";
+          elements.metricPayoffMonths.textContent = payoffMonths
+            ? payoffMonths + " months remaining"
+            : "";
+          elements.metricInterestSaved.textContent = formatMoney(interestSaved);
+          elements.metricInterestSavedDetail.textContent =
+            monthsSaved > 0
+              ? monthsSaved + " months faster than baseline"
+              : "No payoff acceleration yet";
+        }
+
+        function renderChart() {
+          const maxMonths = Math.max(currentPlan.payoffMonths, baselinePlan.payoffMonths);
+          const labels = Array.from({ length: maxMonths + 1 }, (_, index) =>
+            index === 0 ? "Start" : "M" + index
+          );
+          const currentSeries = buildBalanceSeries(state.loanAmount, currentPlan.records, labels.length);
+          const baselineSeries = buildBalanceSeries(
+            state.loanAmount,
+            baselinePlan.records,
+            labels.length
+          );
+
+          const chartConfig = {
+            type: "line",
+            data: {
+              labels,
+              datasets: [
+                {
+                  label: "Current Plan",
+                  data: currentSeries,
+                  borderColor: "#4f46e5",
+                  backgroundColor: "rgba(79, 70, 229, 0.12)",
+                  pointRadius: 0,
+                  borderWidth: 2,
+                  spanGaps: true,
+                  tension: 0.2,
+                },
+                {
+                  label: "Baseline (No Extra/Lump Sum)",
+                  data: baselineSeries,
+                  borderColor: "#0f172a",
+                  borderDash: [6, 6],
+                  backgroundColor: "rgba(15, 23, 42, 0.08)",
+                  pointRadius: 0,
+                  borderWidth: 2,
+                  spanGaps: true,
+                  tension: 0.2,
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              interaction: {
+                mode: "index",
+                intersect: false,
+              },
+              plugins: {
+                legend: {
+                  position: "bottom",
+                },
+                tooltip: {
+                  callbacks: {
+                    label(context) {
+                      if (context.parsed.y == null) {
+                        return context.dataset.label + ": Paid off";
+                      }
+                      return context.dataset.label + ": " + formatMoney(context.parsed.y);
+                    },
+                  },
+                },
+              },
+              scales: {
+                y: {
+                  ticks: {
+                    callback(value) {
+                      return formatMoney(value);
+                    },
+                  },
+                },
+              },
+            },
+          };
+
+          if (!balanceChart) {
+            balanceChart = new Chart(elements.balanceChartCanvas, chartConfig);
+          } else {
+            balanceChart.data = chartConfig.data;
+            balanceChart.options = chartConfig.options;
+            balanceChart.update("none");
+          }
+        }
+
+        function renderSchedule() {
+          if (!currentPlan.records.length) {
+            elements.scheduleContainer.innerHTML =
+              '<article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><p class="text-sm text-slate-600">No schedule to display. Update loan inputs.</p></article>';
+            return;
+          }
+
+          const grouped = groupByYear(currentPlan.records);
+          const html = grouped
+            .map((yearGroup) => {
+              const isOpen = state.expandedYears.includes(yearGroup.year);
+              const firstLabel = monthLabel(yearGroup.rows[0].month);
+              const lastLabel = monthLabel(yearGroup.rows[yearGroup.rows.length - 1].month);
+              const mobileCards = yearGroup.rows.map(renderScheduleCard).join("");
+              const tableRows = yearGroup.rows.map(renderScheduleTableRow).join("");
+
+              return `
+                <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                  <button
+                    data-year-toggle="${yearGroup.year}"
+                    class="flex w-full items-center justify-between px-4 py-3 text-left transition hover:bg-slate-50"
+                    aria-expanded="${isOpen ? "true" : "false"}"
+                  >
+                    <div>
+                      <p class="text-sm font-semibold text-slate-900">Year ${yearGroup.year}</p>
+                      <p class="text-xs text-slate-500">${firstLabel} - ${lastLabel}</p>
+                      <p class="text-xs text-slate-500">
+                        Payments: ${formatMoney(yearGroup.totalPayment)} | Interest: ${formatMoney(
+                yearGroup.totalInterest
+              )}
+                      </p>
+                    </div>
+                    <span class="text-lg leading-none text-slate-600">${
+                      isOpen ? "-" : "+"
+                    }</span>
+                  </button>
+                  <div class="${isOpen ? "block" : "hidden"} border-t border-slate-200 px-3 py-3">
+                    <div class="space-y-3 md:hidden">${mobileCards}</div>
+                    <div class="hidden overflow-x-auto md:block">
+                      <table class="min-w-full text-sm">
+                        <thead>
+                          <tr class="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
+                            <th class="px-3 py-2">Month</th>
+                            <th class="px-3 py-2">Date</th>
+                            <th class="px-3 py-2">Payment</th>
+                            <th class="px-3 py-2">Principal</th>
+                            <th class="px-3 py-2">Interest</th>
+                            <th class="px-3 py-2">Extra</th>
+                            <th class="px-3 py-2">Lump Sum</th>
+                            <th class="px-3 py-2">End Balance</th>
+                            <th class="px-3 py-2">Paid</th>
+                            <th class="px-3 py-2">Action</th>
+                          </tr>
+                        </thead>
+                        <tbody>${tableRows}</tbody>
+                      </table>
+                    </div>
+                  </div>
+                </article>
+              `;
+            })
+            .join("");
+
+          elements.scheduleContainer.innerHTML = html;
+        }
+
+        function renderScheduleCard(row) {
+          const hasLumpSum = row.lumpSumApplied > 0;
+          const isPaid = isMonthPaid(row.month);
+          return `
+            <article class="rounded-xl border ${
+              isPaid
+                ? "border-emerald-300 bg-emerald-50/50"
+                : hasLumpSum
+                  ? "border-indigo-300 bg-indigo-50/50"
+                  : "border-slate-200 bg-slate-50/50"
+            } p-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <p class="text-sm font-semibold text-slate-900">Month ${row.month}</p>
+                  <p class="text-xs text-slate-500">${monthLabel(row.month)}</p>
+                </div>
+                <span
+                  class="inline-flex rounded-full ${
+                    isPaid
+                      ? "bg-emerald-100 text-emerald-700"
+                      : "bg-amber-100 text-amber-700"
+                  } px-2 py-1 text-[11px] font-semibold"
+                >
+                  ${isPaid ? "Paid" : "Unpaid"}
+                </span>
+              </div>
+              <div class="mt-3 flex flex-wrap gap-2">
+                <button
+                  data-paid-month="${row.month}"
+                  class="rounded-md ${
+                    isPaid
+                      ? "border border-amber-300 bg-white text-amber-700 hover:bg-amber-50"
+                      : "bg-emerald-600 text-white hover:bg-emerald-700"
+                  } px-2 py-1 text-xs font-semibold"
+                >
+                  ${isPaid ? "Mark Unpaid" : "Mark Paid"}
+                </button>
+                <button
+                  data-lump-month="${row.month}"
+                  class="rounded-md bg-indigo-600 px-2 py-1 text-xs font-semibold text-white hover:bg-indigo-700"
+                >
+                  ${hasLumpSum ? "Edit Lump Sum" : "Add Lump Sum"}
+                </button>
+              </div>
+              <div class="mt-3 grid grid-cols-2 gap-2 text-sm">
+                <p><span class="text-slate-500">Payment:</span> ${formatMoney(row.payment)}</p>
+                <p><span class="text-slate-500">Principal:</span> ${formatMoney(
+                  row.principalPaid
+                )}</p>
+                <p><span class="text-slate-500">Interest:</span> ${formatMoney(row.interestPaid)}</p>
+                <p><span class="text-slate-500">Extra:</span> ${formatMoney(row.extraApplied)}</p>
+                <p><span class="text-slate-500">Lump Sum:</span> ${formatMoney(
+                  row.lumpSumApplied
+                )}</p>
+                <p><span class="text-slate-500">Balance:</span> ${formatMoney(
+                  row.endingBalance
+                )}</p>
+              </div>
+            </article>
+          `;
+        }
+
+        function renderScheduleTableRow(row) {
+          const hasLumpSum = row.lumpSumApplied > 0;
+          const isPaid = isMonthPaid(row.month);
+          return `
+            <tr class="${
+              isPaid ? "bg-emerald-50/40" : hasLumpSum ? "bg-indigo-50/40" : ""
+            } border-b border-slate-100">
+              <td class="px-3 py-2">${row.month}</td>
+              <td class="px-3 py-2">${monthLabel(row.month)}</td>
+              <td class="px-3 py-2">${formatMoney(row.payment)}</td>
+              <td class="px-3 py-2">${formatMoney(row.principalPaid)}</td>
+              <td class="px-3 py-2">${formatMoney(row.interestPaid)}</td>
+              <td class="px-3 py-2">${formatMoney(row.extraApplied)}</td>
+              <td class="px-3 py-2">${formatMoney(row.lumpSumApplied)}</td>
+              <td class="px-3 py-2">${formatMoney(row.endingBalance)}</td>
+              <td class="px-3 py-2">
+                <span
+                  class="inline-flex rounded-full ${
+                    isPaid
+                      ? "bg-emerald-100 text-emerald-700"
+                      : "bg-amber-100 text-amber-700"
+                  } px-2 py-1 text-[11px] font-semibold"
+                >
+                  ${isPaid ? "Paid" : "Unpaid"}
+                </span>
+              </td>
+              <td class="px-3 py-2">
+                <div class="flex flex-wrap gap-1">
+                  <button
+                    data-paid-month="${row.month}"
+                    class="rounded-md ${
+                      isPaid
+                        ? "border border-amber-300 bg-white text-amber-700 hover:bg-amber-50"
+                        : "bg-emerald-600 text-white hover:bg-emerald-700"
+                    } px-2 py-1 text-xs font-semibold"
+                  >
+                    ${isPaid ? "Unpay" : "Pay"}
+                  </button>
+                  <button
+                    data-lump-month="${row.month}"
+                    class="rounded-md bg-indigo-600 px-2 py-1 text-xs font-semibold text-white hover:bg-indigo-700"
+                  >
+                    ${hasLumpSum ? "Edit" : "Add"}
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }
+
+        function renderLumpSumList() {
+          const entries = Object.entries(state.lumpSums)
+            .map(([month, amount]) => ({
+              month: Number(month),
+              amount: Number(amount),
+            }))
+            .filter((entry) => Number.isFinite(entry.month) && entry.amount > 0)
+            .sort((a, b) => a.month - b.month);
+
+          if (!entries.length) {
+            elements.lumpSumList.innerHTML =
+              '<p class="text-sm text-slate-600">No lump sums saved yet.</p>';
+            return;
+          }
+
+          const rows = entries
+            .map(
+              (entry) => `
+                <li class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-3 py-2">
+                  <div>
+                    <p class="text-sm font-medium text-slate-900">Month ${entry.month} (${monthLabel(
+                entry.month
+              )})</p>
+                    <p class="text-sm text-slate-600">${formatMoney(entry.amount)}</p>
+                  </div>
+                  <button
+                    data-remove-lump-month="${entry.month}"
+                    class="rounded-md border border-rose-300 px-2 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50"
+                  >
+                    Remove
+                  </button>
+                </li>
+              `
+            )
+            .join("");
+
+          elements.lumpSumList.innerHTML = `<ul class="space-y-2">${rows}</ul>`;
+        }
+
+        function openLumpModal(month) {
+          editingLumpMonth = month;
+          const existingValue = Number(state.lumpSums[month] || 0);
+          elements.lumpModalTitle.textContent = `Lump Sum for Month ${month} (${monthLabel(
+            month
+          )})`;
+          elements.lumpInput.value = existingValue > 0 ? roundToTwo(existingValue) : "";
+          elements.lumpModal.classList.remove("hidden");
+          elements.lumpModal.classList.add("flex");
+          elements.lumpModal.setAttribute("aria-hidden", "false");
+          setTimeout(() => elements.lumpInput.focus(), 0);
+        }
+
+        function closeLumpModal() {
+          editingLumpMonth = null;
+          elements.lumpModal.classList.add("hidden");
+          elements.lumpModal.classList.remove("flex");
+          elements.lumpModal.setAttribute("aria-hidden", "true");
+        }
+
+        function saveLumpModal() {
+          if (!editingLumpMonth) return;
+          const value = readNumber(elements.lumpInput.value);
+          if (value === null || value < 0) {
+            window.alert("Please enter a valid non-negative number.");
+            return;
+          }
+          if (value === 0) {
+            delete state.lumpSums[editingLumpMonth];
+          } else {
+            state.lumpSums[editingLumpMonth] = roundToTwo(value);
+          }
+          closeLumpModal();
+          renderAll();
+        }
+
+        function togglePaidMonth(month) {
+          if (!Number.isInteger(month) || month < 1 || month > currentPlan.records.length) return;
+          if (isMonthPaid(month)) {
+            delete state.paidMonths[month];
+          } else {
+            state.paidMonths[month] = true;
+          }
+          renderAll();
+        }
+
+        function isMonthPaid(month) {
+          return Boolean(state.paidMonths[month]);
+        }
+
+        function sanitizePaidMonthsForCurrentPlan() {
+          const maxMonth = currentPlan.records.length;
+          const sanitized = {};
+          Object.entries(state.paidMonths || {}).forEach(([month, value]) => {
+            const monthNumber = Number(month);
+            if (
+              Number.isInteger(monthNumber) &&
+              monthNumber > 0 &&
+              monthNumber <= maxMonth &&
+              Boolean(value)
+            ) {
+              sanitized[monthNumber] = true;
+            }
+          });
+          state.paidMonths = sanitized;
+        }
+
+        function toggleYear(yearNumber) {
+          if (!Number.isFinite(yearNumber) || yearNumber < 1) return;
+          const expanded = new Set(state.expandedYears);
+          if (expanded.has(yearNumber)) {
+            expanded.delete(yearNumber);
+          } else {
+            expanded.add(yearNumber);
+          }
+          state.expandedYears = Array.from(expanded).sort((a, b) => a - b);
+          renderAll();
+        }
+
+        function sanitizeExpandedYears() {
+          const maxYear = Math.ceil(currentPlan.records.length / 12);
+          const validYears = state.expandedYears
+            .map((value) => Number(value))
+            .filter((value) => Number.isFinite(value) && value >= 1 && value <= maxYear);
+
+          state.expandedYears = Array.from(new Set(validYears)).sort((a, b) => a - b);
+          if (!state.expandedYears.length && maxYear > 0) {
+            state.expandedYears = [1];
+          }
+        }
+
+        function setActiveTab(tabName, shouldRender) {
+          const tabs = ["dashboard", "schedule", "settings"];
+          if (!tabs.includes(tabName)) {
+            tabName = "dashboard";
+          }
+          state.activeTab = tabName;
+
+          Object.entries(elements.sections).forEach(([tab, section]) => {
+            section.classList.toggle("hidden", tab !== tabName);
+          });
+
+          elements.tabButtons.forEach((button) => {
+            const isActive = button.dataset.tabButton === tabName;
+            button.classList.toggle("bg-indigo-100", isActive);
+            button.classList.toggle("text-indigo-700", isActive);
+            button.classList.toggle("text-slate-600", !isActive);
+            button.setAttribute("aria-current", isActive ? "page" : "false");
+          });
+
+          if (shouldRender) {
+            saveState();
+          }
+        }
+
+        function calculateSchedule({ loanAmount, annualRate, termYears, extraMonthly, lumpSums }) {
+          const principal = Math.max(0, loanAmount);
+          const totalMonths = Math.max(1, Math.round(termYears * 12));
+          const monthlyRate = Math.max(0, annualRate) / 1200;
+          const scheduledPayment =
+            monthlyRate === 0
+              ? principal / totalMonths
+              : (principal * monthlyRate) / (1 - Math.pow(1 + monthlyRate, -totalMonths));
+
+          let balance = principal;
+          let totalInterest = 0;
+          let totalPayment = 0;
+          const records = [];
+
+          for (let month = 1; month <= totalMonths && balance > 0.000001; month += 1) {
+            const interestPaid = monthlyRate === 0 ? 0 : balance * monthlyRate;
+            const scheduledPrincipal = Math.max(0, scheduledPayment - interestPaid);
+            const extra = Math.max(0, Number(extraMonthly || 0));
+            const lumpSum = Math.max(0, Number(lumpSums[month] || 0));
+
+            const requestedPrincipal = scheduledPrincipal + extra + lumpSum;
+            const principalPaid = Math.min(balance, requestedPrincipal);
+            const payment = interestPaid + principalPaid;
+
+            const extraApplied = Math.min(extra, Math.max(0, principalPaid - scheduledPrincipal));
+            const lumpSumApplied = Math.max(
+              0,
+              principalPaid - scheduledPrincipal - extraApplied
+            );
+
+            balance = Math.max(0, balance - principalPaid);
+            totalInterest += interestPaid;
+            totalPayment += payment;
+
+            records.push({
+              month,
+              payment: roundToTwo(payment),
+              principalPaid: roundToTwo(principalPaid),
+              interestPaid: roundToTwo(interestPaid),
+              extraApplied: roundToTwo(extraApplied),
+              lumpSumApplied: roundToTwo(lumpSumApplied),
+              endingBalance: roundToTwo(balance),
+            });
+          }
+
+          return {
+            monthlyRate,
+            scheduledPayment: roundToTwo(scheduledPayment),
+            records,
+            totalInterest: roundToTwo(totalInterest),
+            totalPayment: roundToTwo(totalPayment),
+            payoffMonths: records.length,
+          };
+        }
+
+        function groupByYear(records) {
+          const result = [];
+          records.forEach((row) => {
+            const year = Math.ceil(row.month / 12);
+            if (!result[year - 1]) {
+              result[year - 1] = {
+                year,
+                rows: [],
+                totalPayment: 0,
+                totalInterest: 0,
+              };
+            }
+            const bucket = result[year - 1];
+            bucket.rows.push(row);
+            bucket.totalPayment += row.payment;
+            bucket.totalInterest += row.interestPaid;
+          });
+          return result.filter(Boolean);
+        }
+
+        function buildBalanceSeries(startPrincipal, records, targetLength) {
+          const series = [roundToTwo(startPrincipal)];
+          records.forEach((row) => {
+            series.push(roundToTwo(row.endingBalance));
+          });
+          while (series.length < targetLength) {
+            series.push(null);
+          }
+          return series;
+        }
+
+        function exportScheduleCsv() {
+          if (!currentPlan || !currentPlan.records.length) return;
+
+          const metadataRows = [
+            ["Start Month", startMonthDisplayLabel(state.startMonth)],
+            ["Loan Amount", state.loanAmount],
+            ["Annual Rate (%)", state.annualRate],
+            ["Term (Years)", state.termYears],
+            ["Extra Monthly Payment", state.extraMonthly],
+            ["Generated At", new Date().toISOString()],
+            [],
+          ];
+
+          const header = [
+            "Month",
+            "Date",
+            "Payment",
+            "Principal",
+            "Interest",
+            "Extra Applied",
+            "Lump Sum Applied",
+            "Ending Balance",
+            "Paid Status",
+          ];
+
+          const scheduleRows = currentPlan.records.map((row) => [
+            row.month,
+            monthLabel(row.month),
+            row.payment,
+            row.principalPaid,
+            row.interestPaid,
+            row.extraApplied,
+            row.lumpSumApplied,
+            row.endingBalance,
+            isMonthPaid(row.month) ? "Paid" : "Unpaid",
+          ]);
+
+          const csvBody = [...metadataRows, header, ...scheduleRows]
+            .map((row) => toCsvRow(row))
+            .join("\r\n");
+          const blob = new Blob([csvBody], { type: "text/csv;charset=utf-8;" });
+          const url = URL.createObjectURL(blob);
+          const anchor = document.createElement("a");
+          anchor.href = url;
+          anchor.download = "mortgage-schedule-" + isoDateStamp() + ".csv";
+          document.body.appendChild(anchor);
+          anchor.click();
+          anchor.remove();
+          URL.revokeObjectURL(url);
+        }
+
+        function loadState() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) {
+              return {
+                ...DEFAULT_STATE,
+                lumpSums: {},
+                paidMonths: {},
+                expandedYears: [1],
+              };
+            }
+            const parsed = JSON.parse(raw);
+            return {
+              startMonth: sanitizeStartMonth(parsed.startMonth),
+              loanAmount: clamp(Number(parsed.loanAmount) || DEFAULT_STATE.loanAmount, 1, 1000000000),
+              annualRate: clamp(Number(parsed.annualRate) || 0, 0, 100),
+              termYears: Math.round(clamp(Number(parsed.termYears) || DEFAULT_STATE.termYears, 1, 50)),
+              extraMonthly: clamp(Number(parsed.extraMonthly) || 0, 0, 1000000),
+              lumpSums: sanitizeLumpSums(parsed.lumpSums),
+              paidMonths: sanitizePaidMonths(parsed.paidMonths),
+              activeTab:
+                parsed.activeTab === "dashboard" ||
+                parsed.activeTab === "schedule" ||
+                parsed.activeTab === "settings"
+                  ? parsed.activeTab
+                  : "dashboard",
+              expandedYears: Array.isArray(parsed.expandedYears)
+                ? parsed.expandedYears
+                : [1],
+            };
+          } catch (error) {
+            return {
+              ...DEFAULT_STATE,
+              lumpSums: {},
+              paidMonths: {},
+              expandedYears: [1],
+            };
+          }
+        }
+
+        function saveState() {
+          const payload = {
+            startMonth: sanitizeStartMonth(state.startMonth),
+            loanAmount: state.loanAmount,
+            annualRate: state.annualRate,
+            termYears: state.termYears,
+            extraMonthly: state.extraMonthly,
+            lumpSums: state.lumpSums,
+            paidMonths: state.paidMonths,
+            activeTab: state.activeTab,
+            expandedYears: state.expandedYears,
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        }
+
+        function sanitizeLumpSums(input) {
+          const output = {};
+          if (!input || typeof input !== "object") return output;
+          Object.entries(input).forEach(([month, amount]) => {
+            const monthNumber = Number(month);
+            const amountNumber = Number(amount);
+            if (
+              Number.isInteger(monthNumber) &&
+              monthNumber > 0 &&
+              Number.isFinite(amountNumber) &&
+              amountNumber > 0
+            ) {
+              output[monthNumber] = roundToTwo(amountNumber);
+            }
+          });
+          return output;
+        }
+
+        function sanitizePaidMonths(input) {
+          const output = {};
+          if (!input || typeof input !== "object") return output;
+          Object.entries(input).forEach(([month, value]) => {
+            const monthNumber = Number(month);
+            if (Number.isInteger(monthNumber) && monthNumber > 0 && Boolean(value)) {
+              output[monthNumber] = true;
+            }
+          });
+          return output;
+        }
+
+        function sanitizeStartMonth(value) {
+          const candidate = String(value || "").trim();
+          const match = /^(\d{4})-(\d{2})$/.exec(candidate);
+          if (!match) return DEFAULT_STATE.startMonth;
+          const year = Number(match[1]);
+          const month = Number(match[2]);
+          if (!Number.isInteger(year) || year < 1900 || year > 3000) {
+            return DEFAULT_STATE.startMonth;
+          }
+          if (!Number.isInteger(month) || month < 1 || month > 12) {
+            return DEFAULT_STATE.startMonth;
+          }
+          return year + "-" + String(month).padStart(2, "0");
+        }
+
+        function startMonthDate(startMonth) {
+          const safeValue = sanitizeStartMonth(startMonth);
+          const [yearText, monthText] = safeValue.split("-");
+          const year = Number(yearText);
+          const month = Number(monthText);
+          return new Date(year, month - 1, 1);
+        }
+
+        function startMonthDisplayLabel(startMonth) {
+          const date = startMonthDate(startMonth);
+          return date.toLocaleDateString("en-US", {
+            month: "short",
+            year: "numeric",
+          });
+        }
+
+        function monthLabel(monthIndex) {
+          const date = startMonthDate(state.startMonth);
+          date.setMonth(date.getMonth() + (monthIndex - 1));
+          return date.toLocaleDateString("en-US", {
+            month: "short",
+            year: "numeric",
+          });
+        }
+
+        function payoffDateLabel(monthsFromNow) {
+          const date = startMonthDate(state.startMonth);
+          date.setMonth(date.getMonth() + (monthsFromNow - 1));
+          return date.toLocaleDateString("en-US", {
+            month: "short",
+            year: "numeric",
+          });
+        }
+
+        function formatMoney(value) {
+          return CURRENCY.format(Number(value) || 0);
+        }
+
+        function toCsvRow(values) {
+          return values
+            .map((value) => {
+              const stringValue = String(value ?? "");
+              if (/[",\n]/.test(stringValue)) {
+                return '"' + stringValue.replace(/"/g, '""') + '"';
+              }
+              return stringValue;
+            })
+            .join(",");
+        }
+
+        function isoDateStamp() {
+          const now = new Date();
+          const year = String(now.getFullYear());
+          const month = String(now.getMonth() + 1).padStart(2, "0");
+          const day = String(now.getDate()).padStart(2, "0");
+          return year + month + day;
+        }
+
+        function readNumber(value) {
+          if (value === "" || value === null || value === undefined) return null;
+          const numeric = Number(value);
+          return Number.isFinite(numeric) ? numeric : null;
+        }
+
+        function roundToTwo(value) {
+          return Math.round((Number(value) + Number.EPSILON) * 100) / 100;
+        }
+
+        function clamp(value, min, max) {
+          return Math.min(Math.max(value, min), max);
+        }
+      })();
+    </script>
+  </body>
+</html>
